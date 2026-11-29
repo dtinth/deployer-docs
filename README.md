@@ -40,3 +40,14 @@ The action exits once the deploy is dispatched. Deploy status appears in this re
 1. The source repo builds its docs and uploads them as a GitHub Actions artifact.
 2. It calls `dtinth/deployer-docs@main`, which uses octo-sts to mint a short-lived `actions: write` token for this repo, then calls `workflow_dispatch` on `deploy.yml`.
 3. `deploy.yml` determines the deploy target from the source repo name, downloads the artifact, mints a `contents: write` token for `dtinth/docs` via octo-sts, and pushes the artifact contents into the target subdirectory of the gh-pages branch.
+
+## Preview server (`server/`)
+
+Serves PR previews at `https://docs-preview.dt.in.th/<subdir>/pr-<N>/`. Each preview is one SQLite archive in an S3-compatible bucket, at `<subdir>/pr-<N>.sqlite`. Text files are stored gzipped and sent as-is to clients that accept gzip.
+
+- `server/upload.ts <site-dir> <subdir> <pr-number>` packs a built site and uploads it. One PUT replaces the whole preview atomically. Sites over 64 MB are rejected.
+- `server/main.ts` is the read-only server (image `ghcr.io/dtinth/docs-preview`). It caches whole archives on local disk (bounded, least-recently-used eviction), rechecks each archive's ETag at most every 5 seconds, and sends `X-Robots-Tag: noindex` plus a disallow-all `robots.txt`.
+
+Environment (both scripts): `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_REGION`. Server only: `PORT` (8080), `CACHE_DIR`, `CACHE_MAX_MB` (1024).
+
+Tests: `bun test server`.
