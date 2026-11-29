@@ -15,6 +15,11 @@ on:
         description: Artifact name as uploaded in the source workflow.
         required: true
         type: string
+      preview_pr:
+        description: PR number to deploy a preview for. Empty means a production deploy.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -22,11 +27,11 @@ permissions:
   actions: read     # needed to download artifact from source repo
 
 concurrency:
-  group: deploy-${{ inputs.source_repo }}
+  group: deploy-${{ inputs.source_repo }}-${{ inputs.preview_pr && format('pr-{0}', inputs.preview_pr) || 'prod' }}
 
 jobs:
   deploy:
-    name: deploy from ${{ inputs.source_repo }} run ${{ inputs.source_run_id }}
+    name: deploy ${{ inputs.preview_pr && format('preview pr-{0}', inputs.preview_pr) || 'prod' }} from ${{ inputs.source_repo }} run ${{ inputs.source_run_id }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout deployer repo
@@ -36,7 +41,12 @@ jobs:
         id: site
         env:
           SOURCE_REPO: ${{ inputs.source_repo }}
+          PREVIEW_PR: ${{ inputs.preview_pr }}
         run: |
+          if [ -n "$PREVIEW_PR" ] && ! [[ "$PREVIEW_PR" =~ ^[0-9]+$ ]]; then
+            echo "::error::preview_pr must be a PR number, got: $PREVIEW_PR"
+            exit 1
+          fi
           echo "target_repo=dtinth/docs" >> "$GITHUB_OUTPUT"
           echo "branch=gh-pages" >> "$GITHUB_OUTPUT"
           case "$SOURCE_REPO" in
@@ -61,7 +71,26 @@ jobs:
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set up Bun
+        if: inputs.preview_pr != ''
+        uses: jdx/mise-action@v4
+
+      - name: Upload preview archive
+        if: inputs.preview_pr != ''
+        env:
+          SUBDIR: ${{ steps.site.outputs.subdir }}
+          PREVIEW_PR: ${{ inputs.preview_pr }}
+          S3_ENDPOINT: ${{ secrets.PREVIEW_S3_ENDPOINT }}
+          S3_BUCKET: dtinth-docs  # not a secret: secret values get masked everywhere in logs
+          S3_REGION: ${{ secrets.PREVIEW_S3_REGION }}
+          S3_ACCESS_KEY_ID: ${{ secrets.PREVIEW_S3_ACCESS_KEY_ID }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.PREVIEW_S3_SECRET_ACCESS_KEY }}
+        run: |
+          bun server/upload.ts ./_artifact "$SUBDIR" "$PREVIEW_PR"
+          echo "Preview: https://docs-preview.dt.in.th/$SUBDIR/pr-$PREVIEW_PR/" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Mint write token for target repo
+        if: inputs.preview_pr == ''
         id: write-token
         uses: octo-sts/action@main
         with:
@@ -69,6 +98,7 @@ jobs:
           identity: deployer-docs
 
       - name: Checkout target repo
+        if: inputs.preview_pr == ''
         uses: actions/checkout@v4
         with:
           repository: ${{ steps.site.outputs.target_repo }}
@@ -77,6 +107,7 @@ jobs:
           path: ./_target
 
       - name: Update subdir and push
+        if: inputs.preview_pr == ''
         env:
           SUBDIR: ${{ steps.site.outputs.subdir }}
           SOURCE_REPO: ${{ inputs.source_repo }}

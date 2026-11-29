@@ -2,8 +2,10 @@
 # `workflow_dispatch` on `deploy.yml`. Adding a new source repo requires:
 #   1. Adding it to the `subject_pattern` regex below.
 #   2. Adding the corresponding site -> target mapping in deploy.yml.
+# The `pull_request` subject lets same-repo PRs dispatch preview deploys.
+# (PRs from forks get no OIDC token, so they can't dispatch at all.)
 
 issuer: https://token.actions.githubusercontent.com
-subject_pattern: "repo:dtinth/(bizdocgen|deployer-docs|grist-kit|thdocs|vxbeamer|dotfiles):ref:refs/heads/(main|thdocs)"
+subject_pattern: "repo:dtinth/(bizdocgen|deployer-docs|grist-kit|thdocs|vxbeamer|dotfiles):(ref:refs/heads/(main|thdocs)|pull_request)"
 permissions:
   actions: write

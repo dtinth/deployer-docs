@@ -20,6 +20,8 @@ steps:
       artifact-name: docs
 ```
 
+For a PR preview, pass `preview-pr: ${{ github.event.pull_request.number }}`. The site goes to `https://docs-preview.dt.in.th/<subdir>/pr-<N>/` instead of production. Only PRs from branches in the same repo can do this; fork PRs get no OIDC token.
+
 The action exits once the deploy is dispatched. Deploy status appears in this repository's [Actions tab](https://github.com/dtinth/deployer-docs/actions).
 
 ## Adding a new source repo
@@ -51,3 +53,5 @@ Serves PR previews at `https://docs-preview.dt.in.th/<subdir>/pr-<N>/`. Each pre
 Environment (both scripts): `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_REGION`. Server only: `PORT` (8080), `CACHE_DIR`, `CACHE_MAX_MB` (1024).
 
 Tests: `bun test server`.
+
+`deploy.yml` needs these repository secrets for previews: `PREVIEW_S3_ENDPOINT`, `PREVIEW_S3_ACCESS_KEY_ID`, `PREVIEW_S3_SECRET_ACCESS_KEY`, and optionally `PREVIEW_S3_REGION`. The bucket name (`dtinth-docs`) is set directly in `deploy.yml`, since a secret's value gets masked everywhere it appears in logs.
