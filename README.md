@@ -54,4 +54,4 @@ Environment (both scripts): `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_
 
 Tests: `bun test server`.
 
-`deploy.yml` needs these repository secrets for previews: `PREVIEW_S3_ENDPOINT`, `PREVIEW_S3_BUCKET`, `PREVIEW_S3_ACCESS_KEY_ID`, `PREVIEW_S3_SECRET_ACCESS_KEY`, and optionally `PREVIEW_S3_REGION`.
+`deploy.yml` needs these repository secrets for previews: `PREVIEW_S3_ENDPOINT`, `PREVIEW_S3_ACCESS_KEY_ID`, `PREVIEW_S3_SECRET_ACCESS_KEY`, and optionally `PREVIEW_S3_REGION`. The bucket name (`dtinth-docs`) is set directly in `deploy.yml`, since a secret's value gets masked everywhere it appears in logs.
