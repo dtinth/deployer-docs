@@ -5,6 +5,10 @@ inputs:
   artifact-name:
     description: Name passed to actions/upload-artifact in this workflow.
     required: true
+  preview-pr:
+    description: PR number to deploy a preview for, at docs-preview.dt.in.th/<subdir>/pr-<N>/. Leave empty for a production deploy.
+    required: false
+    default: ''
   deployer-repo:
     description: Override the deployer repo (default dtinth/deployer-docs).
     required: false
@@ -28,10 +32,12 @@ runs:
         SOURCE_REPO: ${{ github.repository }}
         SOURCE_RUN_ID: ${{ github.run_id }}
         ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        PREVIEW_PR: ${{ inputs.preview-pr }}
       run: |
         gh workflow run deploy.yml \
           --repo "$DEPLOYER_REPO" \
           --ref main \
           -f source_repo="$SOURCE_REPO" \
           -f source_run_id="$SOURCE_RUN_ID" \
-          -f artifact_name="$ARTIFACT_NAME"
+          -f artifact_name="$ARTIFACT_NAME" \
+          -f preview_pr="$PREVIEW_PR"
